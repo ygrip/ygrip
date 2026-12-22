@@ -1,6 +1,6 @@
 import unittest
 from xml.etree import ElementTree
-from update_profile import START, END, activity_items, project_groups, render, replace_section, visible_repositories
+from update_profile import START, END, activity_items, project_groups, render, replace_section, visible_repositories, GITHUB_MARK
 
 def repo(name, pushed="2026-12-21T13:00:00Z", **kwargs):
     value = dict(full_name="ygrip/" + name, private=False, fork=False, archived=False,
@@ -44,6 +44,13 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn('github.com/ygrip/old',section)
         self.assertNotIn('secret',section)
         self.assertIn('topics/util.svg',assets)
+        self.assertIn('height="28"',section)
+        self.assertIn('Automatically refreshed daily',section)
+        self.assertTrue(any(GITHUB_MARK in svg for name,svg in assets.items() if name.startswith("chips/")))
+        for name, svg in assets.items():
+            if name.startswith("chips/"):
+                ElementTree.fromstring(svg)
+        self.assertEqual(render([],repos,groups),(section,assets))
         self.assertNotIn('<script', ''.join(assets.values()))
 
     def test_activity_carousel_valid_xml_exact_links_static_fallback(self):

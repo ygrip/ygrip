@@ -1,13 +1,23 @@
-# Profile hero
+# Profile assets and updating
 
-A compact, offline GIF inspired by the Readynaz `DotField` component. It uses the actual public Readynaz logo and portrait as halftone grids, pairs nearby cells along a Hilbert curve, and reproduces the source motion model: a 45% stagger, eased curved trajectories, alternating curl, outward bloom, and exact grid landing. Four-second holds and 2.4-second flights follow Readynaz. Subpixel supersampling reduces flicker. Static PNG is provided for reduced motion. No external assets are loaded by the animation at render time.
+The hero alternates the original [Readynaz logo](https://readynaz.com/content/assets/images/logo.svg) and the official [GitHub mark](https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg) (Octicons, [MIT](https://github.com/primer/octicons/blob/main/LICENSE)). Both marks hold as clean silhouettes, with a gentle diagonal dotted dissolve between them. No portrait is used. The PNG is the reduced-motion fallback.
 
-Source artwork: [logo](https://readynaz.com/content/assets/images/logo.svg) and [portrait](https://readynaz.com/content/assets/images/profile.webp). The original website animation is implemented in [Raksara](https://github.com/ygrip/raksara/blob/main/sveltekit/src/lib/components/DotField.svelte).
-
-Optional regeneration (not required by the daily profile updater): use Python with Pillow and CairoSVG, the two original artwork files, and DM Sans/DM Mono font files under the specified font directory.
+Optional hero regeneration: use Python with Pillow and CairoSVG, the two source SVGs, and DM Sans/DM Mono font files under the specified font directory.
 
 ```sh
-python3 scripts/render_hero.py --logo logo.svg --portrait profile.webp --font-dir /path/to/fonts --output assets
+python3 scripts/render_hero.py --logo logo.svg --github-logo mark-github-24.svg --font-dir /path/to/fonts --output assets
 ```
 
-Only the rendered hero assets are stored here, not the original portrait. The profile updater is independent of the artwork: edit `scripts/project_topics.json` to add categories or canonical public site links, or assign the recognized GitHub topics to new public repositories. The scheduled workflow generates a compact two-column topic grid (up to three entries per topic) and an auto-rotating activity SVG (three recent distinct public repos). Static artwork is provided for reduced motion, and individual activity links remain accessible. Explicit owner-curated name-only entries are plain text unless a matching repository is publicly listed; the updater never retrieves private repositories. It commits only when generated files change.
+## Activity and project cards
+
+The [Refresh public profile](https://github.com/ygrip/ygrip/actions/workflows/profile.yml) workflow reads the public GitHub Events and repository APIs daily at 02:17 UTC (09:17 WIB). It regenerates the topic grid, linked project chips, three-slide recent-activity carousel and static fallback, and commits only changed files. Activity is a generated snapshot, not a hand-written list. GitHub's public event feed may be delayed, is limited, and does not expose private activity. Entries are selected from three distinct owned public repositories, newest first.
+
+To refresh immediately, open the workflow on GitHub and select **Run workflow** (main). No personal access token is required. For a local refresh:
+
+```sh
+python3 -m unittest discover -s scripts -p 'test_*.py'
+python3 scripts/update_profile.py
+git diff
+```
+
+Commit the changed README and generated assets if running locally. Edit `scripts/project_topics.json` to curate categories, featured labels and public site links; recognized GitHub topics automatically fill available slots. Public site chips use a globe, repository chips use the GitHub mark, and explicitly curated name-only entries use a non-linked lock chip. The script never retrieves private repositories. The bio and social links are outside the generated section and can be edited normally. Generated hash-named chips no longer referenced are removed.

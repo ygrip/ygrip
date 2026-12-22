@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="98" height="28" viewBox="0 0 98 28" role="img" aria-label="Punakawan">
+<rect x=".5" y=".5" width="97" height="27" rx="13.5" fill="#26221c" stroke="#795c39"/>
+<g transform="translate(8 6) scale(.67)" color="#e8b97b"><rect x="6" y="10" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></g>
+<text x="29" y="18" font-family="Verdana,Arial,sans-serif" font-size="11.5" fill="#f5e9d8">Punakawan</text>
+</svg>
