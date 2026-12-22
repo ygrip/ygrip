@@ -1,4 +1,5 @@
 import unittest
+from html.parser import HTMLParser
 from xml.etree import ElementTree
 from update_profile import START, END, activity_items, project_groups, render, replace_section, visible_repositories, GITHUB_MARK
 
@@ -67,6 +68,53 @@ class ProfileTests(unittest.TestCase):
         for name in names:
             self.assertIn(f'https://github.com/ygrip/{name}',section)
             self.assertIn(f'<sub>{name}</sub>',section)
+
+    def test_category_summary_is_a_native_toggle_not_a_link(self):
+        groups = [
+            {"id": "util", "label": "Utilities", "repositories": ["jendral"]},
+            {"id": "ai", "label": "AI workflows", "repositories": ["mom"]},
+        ]
+        section, _ = render([], [repo("jendral"), repo("mom")], groups)
+
+        class Cards(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.table = False
+                self.summary = False
+                self.cards = []
+            def handle_starttag(self, tag, attrs):
+                attrs = dict(attrs)
+                if tag == "table":
+                    self.table = True
+                if not self.table:
+                    return
+                if tag == "details":
+                    self.cards.append(dict(open="open" in attrs, images=[], links=[], pictures=0))
+                elif tag == "summary":
+                    self.summary = True
+                elif tag == "picture" and self.summary:
+                    self.cards[-1]["pictures"] += 1
+                elif tag == "img" and self.summary:
+                    self.cards[-1]["images"].append(attrs["src"])
+                elif tag == "a":
+                    assert not self.summary, "a clickable image must toggle details, not open an asset"
+                    self.cards[-1]["links"].append(attrs["href"])
+            def handle_endtag(self, tag):
+                if tag == "table":
+                    self.table = False
+                if tag == "summary":
+                    self.summary = False
+
+        cards = Cards()
+        cards.feed(section)
+        self.assertEqual(len(cards.cards), 3)
+        for card in cards.cards:
+            self.assertFalse(card["open"])
+            self.assertEqual(card["pictures"], 1)
+            self.assertEqual(len(card["images"]), 1)
+        self.assertEqual(cards.cards[0]["links"], ["https://github.com/ygrip/jendral"])
+        self.assertEqual(cards.cards[1]["links"], ["https://github.com/ygrip/mom"])
+        self.assertEqual(cards.cards[2]["links"], ["https://github.com/ygrip?tab=repositories"])
 
     def test_activity_carousel_valid_xml_exact_links_static_fallback(self):
         e=[event("one","2026-12-22T12:00:00Z","PullRequestEvent",payload={"action":"closed","number":7,"pull_request":{"merged":True}}),event("two","2026-12-22T11:00:00Z")]

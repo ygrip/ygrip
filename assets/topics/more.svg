@@ -6,5 +6,4 @@
 <g transform="translate(16 19)" fill="none" stroke="#efb465" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="12" height="12" rx="3"/><rect x="24" y="6" width="12" height="12" rx="3"/><rect x="5" y="24" width="12" height="12" rx="3"/><rect x="24" y="24" width="12" height="12" rx="3"/></g>
 <text x="73" y="31" font-family="Verdana,Arial,sans-serif" font-size="18" font-weight="bold" fill="#f8eedc">Explore more</text>
 <text x="73" y="51" font-family="Verdana,Arial,sans-serif" font-size="12.5" fill="#bcb09d">More things in the workshop</text>
-<path d="M365 56h14m-7-7v14" stroke="#b98c55" opacity=".6"/>
 </svg>

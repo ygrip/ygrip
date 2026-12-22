@@ -203,7 +203,6 @@ def topic_svg(group: dict) -> str:
 <g transform="translate(16 19)" fill="none" stroke="#efb465" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{icon}</g>
 <text x="73" y="31" font-family="Verdana,Arial,sans-serif" font-size="18" font-weight="bold" fill="#f8eedc">{title}</text>
 <text x="73" y="51" font-family="Verdana,Arial,sans-serif" font-size="12.5" fill="#bcb09d">{tagline}</text>
-<path d="M365 56h14m-7-7v14" stroke="#b98c55" opacity=".6"/>
 </svg>
 '''
 
@@ -284,7 +283,11 @@ def project_grid(groups: list[tuple[dict, list[dict]]], assets: dict[str, str]) 
                     links.append(f'<a href="{html.escape(url, quote=True)}">{img}&nbsp;<sub>{label}</sub>&nbsp;</a>')
                 else:
                     links.append(f'<img src="assets/{filename}" alt="Private" width="22" height="22" align="middle">&nbsp;<sub>{label}</sub>')
-            rows.append(f'      <td width="50%" valign="top"><img width="100%" alt="{h(group["label"])}" src="assets/topics/{group["id"]}.svg"><br>{"<br>".join(links)}</td>')
+            # GitHub auto-links standalone images to their assets. Picture keeps the
+            # header image inside the native summary toggle rather than a nested link.
+            header = (f'<summary><picture><img width="92%" align="middle" '
+                      f'alt="{h(group["label"])}" src="assets/topics/{group["id"]}.svg"></picture></summary>')
+            rows.append(f'      <td width="50%" valign="top"><details>{header}<p>{"<br>".join(links)}</p></details></td>')
         if len(cards[i:i+2]) == 1:
             rows.append('      <td width="50%"></td>')
         rows.append("    </tr>")
