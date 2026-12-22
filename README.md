@@ -3,8 +3,6 @@
   <img src="assets/hero-readynaz-github.gif" alt="Hello, I'm Yunaz. The Readynaz and GitHub logos alternate in a gentle dotted transition." width="100%">
 </picture>
 
-A thinker by nature, a coder by craft, and a reader by curiosity. Finding meaning in the ordinary and art in everything.
-
 I'm Yunaz, a software engineer in test based in Indonesia. I enjoy figuring out how systems work, where they break, and how to make them more reliable. Much of my work revolves around automation, developer tooling, and the craft of testing.
 
 Outside work, I build small experiments that follow my curiosity: AI-powered workflows, games, useful utilities, and ways to share knowledge.
