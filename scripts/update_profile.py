@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh a small, public-only section of the GitHub profile README."""
+"""Refresh the GitHub profile's public activity carousel and topic grid."""
 from __future__ import annotations
 
 import argparse
@@ -8,19 +8,20 @@ import html
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+from xml.sax.saxutils import escape
 
 LOGIN = "ygrip"
 MAX_ITEMS = 3
-MAX_PROJECTS_PER_TOPIC = 2
-TOPIC_CONFIG = Path(__file__).with_name("project_topics.json")
 START = "<!-- PROFILE-ACTIVITY:START -->"
 END = "<!-- PROFILE-ACTIVITY:END -->"
+TOPIC_CONFIG = Path(__file__).with_name("project_topics.json")
 REPO_NAME = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+SLUG = re.compile(r"^[a-z0-9-]+$")
 
 
 def public_json(endpoint: str) -> list[dict]:
-    # Deliberately use public endpoints without a personal access token.
     request = Request(f"https://api.github.com{endpoint}", headers={
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -49,14 +50,15 @@ def visible_repositories(repos: list[dict]) -> dict[str, dict]:
     }
 
 
-def label_text(value: object, maximum: int = 94) -> str:
+def clean_text(value: object, maximum: int = 100) -> str:
     if not isinstance(value, str):
         return ""
-    clean = " ".join(value.split())
-    if len(clean) > maximum:
-        clean = clean[: maximum - 1].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
-    # Treat descriptions as text, not Markdown or HTML.
-    return re.sub(r"([\\`*_{}\[\]()#!|~])", r"\\\1", html.escape(clean)).replace("@", "&#64;")
+    text = " ".join(value.split())
+    return text if len(text) <= maximum else text[:maximum-1].rstrip() + "…"
+
+
+def h(value: object) -> str:
+    return html.escape(clean_text(value), quote=True)
 
 
 def date_label(value: object) -> str:
@@ -70,18 +72,18 @@ def date_label(value: object) -> str:
 
 
 def event_label(event: dict) -> tuple[str, str] | None:
-    repo = event.get("repo", {}).get("name", "")
+    repo = (event.get("repo") or {}).get("name", "")
     url = f"https://github.com/{repo}"
     typ = event.get("type")
-    data = event.get("payload", {})
+    data = event.get("payload") or {}
     action = data.get("action")
     if typ == "PushEvent":
         return "Updated", url
     if typ == "PullRequestEvent" and action in {"opened", "closed", "reopened"}:
         pr = data.get("pull_request") or {}
         number = data.get("number") or pr.get("number")
-        label = "Merged a PR in" if action == "closed" and pr.get("merged") is True else (
-            "Opened a PR in" if action in {"opened", "reopened"} else "Closed a PR in"
+        label = "Merged a pull request in" if action == "closed" and pr.get("merged") is True else (
+            "Opened a pull request in" if action in {"opened", "reopened"} else "Closed a pull request in"
         )
         return label, f"{url}/pull/{number}" if isinstance(number, int) and number > 0 else url
     if typ == "IssuesEvent" and action in {"opened", "closed", "reopened"}:
@@ -95,71 +97,190 @@ def event_label(event: dict) -> tuple[str, str] | None:
     return None
 
 
-def project_groups(public: dict[str, dict], groups: list[dict]) -> list[str]:
-    # Explicit categorization wins over topics. New public repositories may
-    # appear automatically by assigning one of the configured GitHub topics.
-    ordered = sorted(public.values(), key=lambda x: str(x.get("pushed_at") or ""), reverse=True)
-    explicit = {name.casefold(): group["label"] for group in groups for name in group.get("repositories", [])}
-    assigned: dict[str, list[dict]] = {group["label"]: [] for group in groups}
-    for repo in ordered:
-        name = repo["full_name"].split("/")[1]
-        label = explicit.get(name.casefold())
-        if label is None:
-            topics = {str(t).casefold() for t in repo.get("topics", [])}
-            label = next((group["label"] for group in groups if topics.intersection(group.get("topics", []))), None)
-        if label in assigned:
-            assigned[label].append(repo)
-    result = []
-    for group in groups:
-        label = group["label"]
-        items = []
-        shown_names = set()
-        for repo in assigned[label][:MAX_PROJECTS_PER_TOPIC]:
-            name = repo["full_name"].split("/")[1]
-            shown_names.add(name.casefold())
-            # Prefer the verified public product site if one is curated.
-            site = next((site for site in group.get("sites", []) if site["repository"].casefold() == name.casefold()), None)
-            if site:
-                items.append(f"[{label_text(site['label'])}]({site['url']})")
-            else:
-                items.append(f"[{label_text(name)}](https://github.com/{repo['full_name']})")
-        for site in group.get("sites", []):
-            # Manual public site links are not proof of a public source repo.
-            # Never add private repository links or disclose private metadata.
-            if len(items) >= MAX_PROJECTS_PER_TOPIC:
-                break
-            if site["repository"].casefold() not in shown_names:
-                items.append(f"[{label_text(site['label'])}]({site['url']})")
-        if items:
-            result.append(f"- **{label_text(label)}** · " + " · ".join(items))
-    return result
-
-
-def render(events: list[dict], repos: list[dict], groups: list[dict]) -> str:
-    public = visible_repositories(repos)
-    lines = ["**Recent public activity**", ""]
-    seen: set[str] = set()
+def activity_items(events: list[dict], public: dict[str, dict]) -> list[dict]:
+    items = []
+    seen = set()
     for event in sorted(events, key=lambda x: str(x.get("created_at", "")), reverse=True):
-        repo = event.get("repo", {}).get("name", "")
+        repo = (event.get("repo") or {}).get("name", "")
+        actor = (event.get("actor") or {}).get("login", "")
         if (event.get("public") is not True or not safe_repo(repo) or repo not in public
-                or repo in seen or event.get("actor", {}).get("login", "").casefold() != LOGIN):
+                or repo in seen or str(actor).casefold() != LOGIN):
             continue
         item = event_label(event)
         if item is None:
             continue
         verb, url = item
-        when = date_label(event.get("created_at"))
-        lines.append(f"- {verb} [{label_text(repo.split('/')[1])}]({url})" + (f" · {when}" if when else ""))
+        items.append(dict(verb=verb, name=repo.split("/")[1], url=url,
+                          when=date_label(event.get("created_at"))))
         seen.add(repo)
-        if len(seen) == MAX_ITEMS:
+        if len(items) >= MAX_ITEMS:
             break
-    if not seen:
-        lines.append("_No recent public activity in the current GitHub feed._")
+    return items
 
-    lines.extend(["", "**Projects by topic**", ""])
-    projects = project_groups(public, groups)
-    lines.extend(projects or ["_No public projects yet._"])
-    return "\n".join(lines)
+
+def public_site(url: object) -> bool:
+    if not isinstance(url, str):
+        return False
+    parts = urlsplit(url)
+    return (parts.scheme == "https" and parts.hostname is not None
+            and (parts.hostname == "readynaz.com" or parts.hostname.endswith(".readynaz.com"))
+            and not parts.username and not parts.password)
+
+
+def project_groups(public: dict[str, dict], groups: list[dict]) -> list[tuple[dict, list[dict]]]:
+    ordered = sorted(public.values(), key=lambda x: str(x.get("pushed_at") or ""), reverse=True)
+    by_name = {repo["full_name"].split("/")[1].casefold(): repo for repo in ordered}
+    explicit = {name.casefold(): group["id"] for group in groups for name in group.get("repositories", [])}
+    assigned: dict[str, list[dict]] = {group["id"]: [] for group in groups}
+    for repo in ordered:
+        name = repo["full_name"].split("/")[1]
+        category = explicit.get(name.casefold())
+        if category is None:
+            topics = {str(t).casefold() for t in (repo.get("topics") or [])}
+            category = next((group["id"] for group in groups if topics.intersection(group.get("topics", []))), None)
+        if category in assigned:
+            assigned[category].append(repo)
+    result = []
+    for group in groups:
+        slug = group["id"]
+        if not SLUG.fullmatch(slug):
+            raise ValueError("Invalid topic ID")
+        limit = max(1, min(3, int(group.get("limit", 2))))
+        items = []
+        shown = set()
+        for item in group.get("featured", []):
+            name = str(item.get("repository", "")).casefold()
+            title = clean_text(item.get("label"), 40)
+            if not title or name in shown:
+                continue
+            repo = by_name.get(name)
+            if public_site(item.get("url")):
+                url = item["url"]
+            elif repo:
+                url = "https://github.com/" + repo["full_name"]
+            elif item.get("nameOnly") is True:
+                # Explicit owner-approved name only, never read private repository
+                # metadata, manufacture a private URL, or infer visibility status.
+                url = None
+            else:
+                continue
+            items.append(dict(name=title, url=url))
+            shown.add(name)
+            if len(items) == limit:
+                break
+        for repo in assigned[slug]:
+            if len(items) == limit:
+                break
+            name = repo["full_name"].split("/")[1]
+            if name.casefold() not in shown:
+                items.append(dict(name=group.get("displayNames", {}).get(name, name), url="https://github.com/" + repo["full_name"]))
+                shown.add(name.casefold())
+        if items:
+            result.append((group, items))
+    return result
+
+
+ICONS = {
+    "game": '<path d="M8 14h12m-6-6v12M29 12h.1M34 17h.1" stroke-width="3"/><rect x="4" y="5" width="35" height="24" rx="9"/>',
+    "utility": '<rect x="3" y="5" width="36" height="27" rx="5"/><path d="m11 13 5 5-5 5m10 0h9"/>',
+    "test": '<rect x="9" y="4" width="25" height="32" rx="4"/><path d="m14 13 3 3 5-6m-8 13 3 3 5-6m4-6h4m-4 10h4"/>',
+    "ai": '<circle cx="21" cy="8" r="5"/><circle cx="7" cy="29" r="4"/><circle cx="35" cy="29" r="4"/><path d="m18 12-9 13m15-13 9 13M12 29h18"/>',
+    "book": '<path d="M21 9c-6-5-12-5-18-3v26c6-2 12-2 18 3 6-5 12-5 18-3V6c-6-2-12-2-18 3v26"/><path d="M8 14h8m-8 6h8m10-6h8m-8 6h8"/>',
+    "more": '<rect x="5" y="6" width="12" height="12" rx="3"/><rect x="24" y="6" width="12" height="12" rx="3"/><rect x="5" y="24" width="12" height="12" rx="3"/><rect x="24" y="24" width="12" height="12" rx="3"/>',
+}
+MORE = dict(id="more", label="Explore more", tagline="More things in the workshop", icon="more")
+
+
+def topic_svg(group: dict) -> str:
+    icon = ICONS.get(group.get("icon"), ICONS["more"])
+    title = escape(clean_text(group["label"], 46))
+    tagline = escape(clean_text(group.get("tagline"), 65))
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="392" height="78" viewBox="0 0 392 78" role="img" aria-label="{h(group["label"])}">
+<defs><pattern id="dots" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".85" fill="#d99a50" opacity=".16"/></pattern></defs>
+<rect x=".5" y=".5" width="391" height="77" rx="11" fill="#171715" stroke="#594429"/>
+<rect x="1" y="1" width="390" height="76" rx="11" fill="url(#dots)"/>
+<rect x="13" y="16" width="46" height="46" rx="10" fill="#31271e" stroke="#8f683e"/>
+<g transform="translate(16 19)" fill="none" stroke="#efb465" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">{icon}</g>
+<text x="73" y="31" font-family="Verdana,Arial,sans-serif" font-size="18" font-weight="bold" fill="#f8eedc">{title}</text>
+<text x="73" y="51" font-family="Verdana,Arial,sans-serif" font-size="12.5" fill="#bcb09d">{tagline}</text>
+<path d="M365 56h14m-7-7v14" stroke="#b98c55" opacity=".6"/>
+</svg>
+'''
+
+
+def activity_svg(items: list[dict], animate: bool) -> str:
+    records = items or [dict(verb="No recent public activity", name="Quiet for now", when="")]
+    n = len(records)
+    W, H, step = 880, 130, 848
+    cards = []
+    display = records + records[:1] if animate and n > 1 else records[:1]
+    for idx, item in enumerate(display):
+        i = idx % n
+        dots = "".join(f'<circle cx="{780+j*13}" cy="67" r="3" fill="{("#f3b563" if j == i else "#66523a")}"/>' for j in range(n))
+        cards.append(f'''<g transform="translate({idx*step} 0)">
+<rect x="1" y="1" width="828" height="90" rx="12" fill="#211d18" stroke="#735538"/>
+<path d="M14 13v64" stroke="#eab166" stroke-width="3" stroke-linecap="round"/>
+<text x="29" y="28" font-family="Verdana,Arial,sans-serif" font-size="13" fill="#ecb775">{escape(clean_text(item["verb"],45))}</text>
+<text x="29" y="60" font-family="Verdana,Arial,sans-serif" font-size="27" font-weight="bold" fill="#fff2e0">{escape(clean_text(item["name"],42))}</text>
+<text x="811" y="28" text-anchor="end" font-family="Verdana,Arial,sans-serif" font-size="12" fill="#c5b398">{escape(clean_text(item.get("when"),25))}</text>
+<text x="811" y="50" text-anchor="end" font-family="monospace" font-size="11" fill="#ba925d">{i+1:02}/{n:02}</text>{dots}</g>''')
+    motion = ""
+    if animate and n > 1:
+        # Hold for 3.6 seconds, then move smoothly over 0.6 seconds. Final card
+        # duplicates the first, so the periodic reset is visually seamless.
+        times, values = ["0"], ["0 0"]
+        for i in range(n):
+            times.extend([f"{(i + 3.6/4.2)/n:.6f}", f"{(i+1)/n:.6f}"])
+            values.extend([f"{-i*step} 0", f"{-(i+1)*step} 0"])
+        times[-1] = "1"
+        splines = ";".join("0 0 1 1" if i % 2 == 0 else "0.22 0.61 0.36 1" for i in range(len(times)-1))
+        motion = f'<animateTransform attributeName="transform" type="translate" values="{";".join(values)}" keyTimes="{";".join(times)}" keySplines="{splines}" calcMode="spline" dur="{n*4.2:g}s" repeatCount="indefinite"/>'
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="Recent public GitHub activity">
+<defs><clipPath id="viewport"><rect width="831" height="92" rx="12"/></clipPath><pattern id="grid" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".8" fill="#d69c58" opacity=".14"/></pattern></defs>
+<rect x=".5" y=".5" width="879" height="129" rx="15" fill="#161613" stroke="#594429"/>
+<rect x="1" y="1" width="878" height="128" rx="15" fill="url(#grid)"/>
+<g transform="translate(25 18)" clip-path="url(#viewport)"><g>{motion}{"".join(cards)}</g></g>
+</svg>
+'''
+
+
+def project_grid(groups: list[tuple[dict, list[dict]]]) -> str:
+    cards = groups + [(MORE, [dict(name="All public repositories ↗", url="https://github.com/ygrip?tab=repositories")])]
+    rows = ["<table>", "  <tbody>"]
+    for i in range(0, len(cards), 2):
+        rows.append("    <tr>")
+        for group, projects in cards[i:i+2]:
+            links = []
+            for item in projects:
+                label = h(item["name"])
+                links.append(f'<a href="{html.escape(item["url"], quote=True)}">{label}</a>' if item.get("url") else label)
+            rows.append(f'      <td width="50%" valign="top"><img width="100%" alt="{h(group["label"])}" src="assets/topics/{group["id"]}.svg"><br> {" &nbsp;·&nbsp; ".join(links)}</td>')
+        if len(cards[i:i+2]) == 1:
+            rows.append('      <td width="50%"></td>')
+        rows.append("    </tr>")
+    rows.extend(["  </tbody>", "</table>"])
+    return "\n".join(rows)
+
+
+def render(events: list[dict], repos: list[dict], groups: list[dict]) -> tuple[str, dict[str, str]]:
+    public = visible_repositories(repos)
+    activity = activity_items(events, public)
+    categorized = project_groups(public, groups)
+    lines = [project_grid(categorized), "", "### Recent activity", "", "<picture>",
+             '  <source media="(prefers-reduced-motion: reduce)" srcset="assets/activity-static.svg">',
+             '  <img src="assets/activity-carousel.svg" alt="Carousel of recent public GitHub activity. Open Activity links below for individual entries." width="100%">',
+             "</picture>", "", "<details>", "  <summary>Activity links</summary>", "  <ul>"]
+    if activity:
+        for item in activity:
+            if item["url"].startswith("https://github.com/"):
+                lines.append(f'    <li>{h(item["verb"])} <a href="{html.escape(item["url"], quote=True)}">{h(item["name"])}</a> · {h(item["when"])}</li>')
+    else:
+        lines.append("    <li>No recent public activity in the current feed.</li>")
+    lines += ["  </ul>", "</details>"]
+    assets = {"activity-carousel.svg": activity_svg(activity, True), "activity-static.svg": activity_svg(activity, False)}
+    for group, _ in categorized + [(MORE, [])]:
+        assets[f'topics/{group["id"]}.svg'] = topic_svg(group)
+    return "\n".join(lines), assets
 
 
 def replace_section(markdown: str, section: str) -> str:
@@ -172,23 +293,32 @@ def replace_section(markdown: str, section: str) -> str:
     return f"{head}{START}\n{section}\n{END}{tail}"
 
 
+def write_if_changed(path: Path, text: str) -> bool:
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--readme", type=Path, default=Path(__file__).resolve().parents[1] / "README.md")
-    parser.add_argument("--events-file", type=Path, help="Use public-events fixture instead of HTTP")
-    parser.add_argument("--repos-file", type=Path, help="Use public-repos fixture instead of HTTP")
+    parser.add_argument("--assets-dir", type=Path, default=None)
+    parser.add_argument("--events-file", type=Path)
+    parser.add_argument("--repos-file", type=Path)
     args = parser.parse_args()
     events = json.loads(args.events_file.read_text()) if args.events_file else public_json(f"/users/{LOGIN}/events/public?per_page=100")
-    # Sort by last push; a narrow public set keeps the profile concise.
     repos = json.loads(args.repos_file.read_text()) if args.repos_file else public_json(f"/users/{LOGIN}/repos?type=owner&sort=pushed&direction=desc&per_page=100")
-    previous = args.readme.read_text(encoding="utf-8")
     groups = json.loads(TOPIC_CONFIG.read_text(encoding="utf-8"))
-    updated = replace_section(previous, render(events, repos, groups))
-    if previous != updated:
-        args.readme.write_text(updated, encoding="utf-8")
-        print("Updated public activity and projects")
-    else:
-        print("Profile unchanged")
+    section, assets = render(events, repos, groups)
+    previous = args.readme.read_text(encoding="utf-8")
+    updated = replace_section(previous, section)
+    root = args.assets_dir or args.readme.parent / "assets"
+    changed = write_if_changed(args.readme, updated)
+    for path, content in assets.items():
+        changed = write_if_changed(root / path, content) or changed
+    print("Updated public activity and topic cards" if changed else "Profile unchanged")
 
 
 if __name__ == "__main__":

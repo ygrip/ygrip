@@ -2,9 +2,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 import argparse
 import io
 import cairosvg
-from math import sin, cos, pi, sqrt
+from math import sin, cos, pi, sqrt, atan2, hypot, floor
 from pathlib import Path
-import random
 parser = argparse.ArgumentParser(description="Recreate the Readynaz dotted profile animation from its public logo and portrait.")
 parser.add_argument("--logo", type=Path, required=True, help="Readynaz logo SVG")
 parser.add_argument("--portrait", type=Path, required=True, help="Original 1150x1280 portrait WebP")
@@ -30,7 +29,7 @@ sub=ImageFont.truetype(f+'/dm-sans/DMSans_400Regular.ttf',19)
 mono=ImageFont.truetype(f+'/dm-mono/DMMono_400Regular.ttf',13)
 d.text((35,46),'TESTS  /  TOOLS  /  TALES',font=mono,fill=(220,163,87))
 d.text((34,76),'Hello, I’m Yunaz.',font=heading,fill=(249,241,225))
-d.text((37,143),'A curious mind, always learning.',font=sub,fill=(175,167,150))
+d.text((37,143),'Read today, ready tomorrow.',font=sub,fill=(175,167,150))
 d.line((37,182,139,182),fill=(205,146,63),width=2)
 d.text((151,175),'readynaz',font=mono,fill=(157,143,123))
 # Shared halftone grid in the right-hand visual slot.
@@ -82,40 +81,75 @@ def ordered(cells):return sorted(cells,key=lambda p:hidx(p[0],p[1]))
 a,b=ordered(A),ordered(B)
 count=max(len(a),len(b))
 pairs=[(a[i*len(a)//count],b[i*len(b)//count]) for i in range(count)]
-rng=random.Random(1726);phase=[(rng.uniform(-1,1),rng.uniform(-1,1),rng.random()) for _ in pairs]
-spacing=3.65;cx,cy=690,116
+# Same movement model as Readynaz DotField: deterministic Hilbert correspondence,
+# a 45% departure stagger, alternating curl, outward bloom and exact landing.
+spacing=3.45
+cx,cy=690,116
+NMAX=N-1
+def hash01(x,y):
+    value=sin(x*127.1+y*311.7)*43758.5453
+    return value-floor(value)
+def flights(reverse=False):
+    q=[(b,a) for a,b in pairs] if reverse else pairs
+    lags=[(a[0]+b[0])*.4+(a[1]+b[1])*.3 for a,b in q]
+    low,high=min(lags),max(lags)
+    sign=-1 if reverse else 1
+    result=[]
+    for k,((a,b),lag) in enumerate(zip(q,lags)):
+        lag=.75*((lag-low)/max(1,high-low))+.25*hash01(k*.37,2.3 if reverse else 1.3)
+        curl=sign*(.14+.22*hash01(k*.71,1.1 if reverse else 3.1))
+        mx=(a[0]+b[0])/2-NMAX/2;my=(a[1]+b[1])/2-NMAX/2
+        angle=atan2(my,mx) if hypot(mx,my)>1 else hash01(k,5.7)*2*pi
+        bloom=1.5+4*hash01(k*1.13,9.1)
+        result.append((a,b,lag,curl,cos(angle)*bloom,sin(angle)*bloom))
+    return result
+forward,back=flights(),flights(True)
 def frame(cells=None,progress=None,reverse=False):
-    im=base.copy();draw=ImageDraw.Draw(im)
-    if cells is not None: plotted=cells
+    im=base.copy()
+    # Supersampling makes subpixel dot motion smoother and avoids one-pixel flicker.
+    left=470; factor=2
+    overlay=Image.new("RGBA",((W-left)*factor,H*factor))
+    draw=ImageDraw.Draw(overlay)
+    if cells is not None:
+        plotted=[(x,y,t,0) for x,y,t in cells]
     else:
         plotted=[]
-        for i,(aa,bb) in enumerate(pairs):
-            if reverse: aa,bb=bb,aa
-            fx,fy,fz=phase[i]
-            p=max(0,min(1,(progress-.20*fz)/.80));e=p*p*(3-2*p);bloom=sin(pi*e)
-            x=aa[0]+(bb[0]-aa[0])*e+fx*3.0*bloom
-            y=aa[1]+(bb[1]-aa[1])*e+fy*3.0*bloom
+        for aa,bb,lag,curl,bx,by in back if reverse else forward:
+            p=max(0,min(1,(progress-.45*lag)/.55))
+            e=p*p*(3-2*p);arc=sin(pi*e)
+            dx=bb[0]-aa[0];dy=bb[1]-aa[1]
+            x=aa[0]+dx*e-dy*curl*arc+bx*arc
+            y=aa[1]+dy*e+dx*curl*arc+by*arc
             tone=aa[2]+(bb[2]-aa[2])*e
-            plotted.append((x,y,tone))
-    for x,y,tone in plotted:
-        xx=cx+(x-(N-1)/2)*spacing;yy=cy+(y-(N-1)/2)*spacing
-        radius=.32+1.33*sqrt(tone)
-        heat=max(0,min(1,(tone-.25)/.75))
-        color=(round(124+121*heat),round(85+99*heat),round(47+55*heat))
+            plotted.append((x,y,tone,arc))
+    for x,y,tone,energy in plotted:
+        xx=(cx+(x-NMAX/2)*spacing-left)*factor
+        yy=(cy+(y-NMAX/2)*spacing)*factor
+        radius=min(spacing*.48,spacing*(.08+.4*tone)*(1-.18*energy))*factor
+        heat=max(0,min(1,(tone-.20)/.80))
+        color=(round(138+112*heat),round(92+104*heat),round(48+61*heat),round(255*(.45+.55*min(1,tone+.20*energy))))
         draw.ellipse((xx-radius,yy-radius,xx+radius,yy+radius),fill=color)
+    overlay=overlay.resize((W-left,H),Image.Resampling.LANCZOS)
+    im.paste(overlay,(left,0),overlay)
     return im
 first=frame(A);second=frame(B)
 first.save(args.output/'readynaz-hero.png',optimize=True)
-frames=[first];dur=[3000]
-for i in range(1,21):
-    frames.append(frame(progress=i/21));dur.append(70)
-frames.append(second);dur.append(3000)
-for i in range(1,21):
-    frames.append(frame(progress=i/21,reverse=True));dur.append(70)
+frames=[first];dur=[4000]
+# 20fps flight over the actual site's 2.4-second transition.
+for i in range(1,48):
+    frames.append(frame(progress=i/48));dur.append(50)
+frames.append(second);dur.append(4000)
+for i in range(1,48):
+    frames.append(frame(progress=i/48,reverse=True));dur.append(50)
 frames.append(first);dur.append(50)
-# Optimized palette shared across frames (fixed background and ochre dot ramps).
-strip=Image.new('RGB',(W,H*3));strip.paste(first,(0,0));strip.paste(second,(0,H));strip.paste(frames[len(frames)//4],(0,H*2))
-palette=strip.quantize(colors=96)
-quant=[f.quantize(palette=palette,dither=Image.Dither.NONE) for f in frames]
-quant[0].save(args.output/'readynaz-hero.gif',save_all=True,append_images=quant[1:],duration=dur,loop=0,optimize=True,disposal=1)
+# A shared limited palette and small downscale keep the GitHub animation
+# compact; inverse motion is separately sampled so the loop feels natural.
+scale=(800,213)
+frames=[f.resize(scale,Image.Resampling.LANCZOS) for f in frames]
+frames[0].save(args.output/'readynaz-hero.png',optimize=True)
+strip=Image.new('RGB',(scale[0],scale[1]*3))
+strip.paste(frames[0],(0,0));strip.paste(frames[len(frames)//2],(0,scale[1]));strip.paste(frames[len(frames)//4],(0,scale[1]*2))
+palette=strip.quantize(colors=80)
+quantized=[f.quantize(palette=palette,dither=Image.Dither.NONE) for f in frames]
+quantized[0].save(args.output/'readynaz-hero.gif',save_all=True,append_images=quantized[1:],duration=dur,loop=0,optimize=True,disposal=1)
 print('Frames',len(frames),'dots',len(a),len(b))

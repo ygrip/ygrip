@@ -1,7 +1,10 @@
 [
   {
+    "id": "games",
     "label": "Games",
-    "repositories": [],
+    "tagline": "Playful experiments",
+    "icon": "game",
+    "limit": 2,
     "topics": [
       "game",
       "games",
@@ -9,7 +12,8 @@
       "crossword",
       "web-game"
     ],
-    "sites": [
+    "repositories": [],
+    "featured": [
       {
         "label": "Teka X Teki",
         "url": "https://txt.readynaz.com/",
@@ -23,64 +27,132 @@
     ]
   },
   {
+    "id": "utilities",
     "label": "Utilities",
-    "repositories": [
-      "trick-it",
-      "toon-world"
-    ],
+    "tagline": "Useful little things",
+    "icon": "utility",
+    "limit": 3,
     "topics": [
       "utility",
       "utilities",
       "productivity",
-      "developer-tools"
-    ]
+      "developer-tools",
+      "jenkins"
+    ],
+    "repositories": [
+      "jendral",
+      "son",
+      "trick-it",
+      "toon-world"
+    ],
+    "featured": [
+      {
+        "label": "Jendral",
+        "repository": "jendral"
+      },
+      {
+        "label": "SON",
+        "repository": "son",
+        "nameOnly": true
+      }
+    ],
+    "displayNames": {
+      "trick-it": "Trick It",
+      "toon-world": "Toon World"
+    }
   },
   {
+    "id": "testing",
     "label": "Automation & testing",
-    "repositories": [
-      "testara",
-      "jendral",
-      "setara-ui",
-      "mitmproxy-grid"
-    ],
+    "tagline": "Make quality tangible",
+    "icon": "test",
+    "limit": 3,
     "topics": [
       "testing",
       "test-automation",
       "qa",
       "automation-testing",
-      "jenkins",
       "quality-assurance"
-    ]
+    ],
+    "repositories": [
+      "testara",
+      "setara-ui",
+      "mitmproxy-grid"
+    ],
+    "featured": [
+      {
+        "label": "Testara",
+        "repository": "testara"
+      }
+    ],
+    "displayNames": {
+      "mitmproxy-grid": "MITMProxy Grid",
+      "setara-ui": "Setara"
+    }
   },
   {
-    "label": "Agentic workflows",
-    "repositories": [
-      "pi-jar",
-      "pi-companion",
-      "mom",
-      "laconic",
-      "claude-mod"
-    ],
+    "id": "ai",
+    "label": "AI workflows",
+    "tagline": "Agents that work together",
+    "icon": "ai",
+    "limit": 3,
     "topics": [
       "ai-agents",
       "agentic-workflow",
       "coding-agent",
       "mcp",
       "agent-orchestration"
+    ],
+    "repositories": [
+      "punakawan",
+      "pi-jar",
+      "pi-companion",
+      "mom",
+      "laconic",
+      "claude-mod"
+    ],
+    "featured": [
+      {
+        "label": "Punakawan",
+        "repository": "punakawan",
+        "nameOnly": true
+      },
+      {
+        "label": "Pi Jar",
+        "repository": "pi-jar"
+      },
+      {
+        "label": "Pi Companion",
+        "repository": "pi-companion"
+      }
     ]
   },
   {
+    "id": "knowledge",
     "label": "Knowledge & writing",
-    "repositories": [
-      "raksara",
-      "atlas-nusantara"
-    ],
+    "tagline": "Ideas worth sharing",
+    "icon": "book",
+    "limit": 2,
     "topics": [
       "writing",
       "blog",
       "open-data",
       "indonesia",
       "knowledge-management"
+    ],
+    "repositories": [
+      "raksara",
+      "atlas-nusantara"
+    ],
+    "featured": [
+      {
+        "label": "Raksara",
+        "repository": "raksara"
+      },
+      {
+        "label": "Atlas Nusantara",
+        "repository": "atlas-nusantara"
+      }
     ]
   }
 ]
