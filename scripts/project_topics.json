@@ -1,0 +1,86 @@
+[
+  {
+    "label": "Games",
+    "repositories": [],
+    "topics": [
+      "game",
+      "games",
+      "gamedev",
+      "crossword",
+      "web-game"
+    ],
+    "sites": [
+      {
+        "label": "Teka X Teki",
+        "url": "https://txt.readynaz.com/",
+        "repository": "ttx"
+      },
+      {
+        "label": "Fan Fighter",
+        "url": "https://fanfighter.readynaz.com/",
+        "repository": "fan-fighter"
+      }
+    ]
+  },
+  {
+    "label": "Utilities",
+    "repositories": [
+      "trick-it",
+      "toon-world"
+    ],
+    "topics": [
+      "utility",
+      "utilities",
+      "productivity",
+      "developer-tools"
+    ]
+  },
+  {
+    "label": "Automation & testing",
+    "repositories": [
+      "testara",
+      "jendral",
+      "setara-ui",
+      "mitmproxy-grid"
+    ],
+    "topics": [
+      "testing",
+      "test-automation",
+      "qa",
+      "automation-testing",
+      "jenkins",
+      "quality-assurance"
+    ]
+  },
+  {
+    "label": "Agentic workflows",
+    "repositories": [
+      "pi-jar",
+      "pi-companion",
+      "mom",
+      "laconic",
+      "claude-mod"
+    ],
+    "topics": [
+      "ai-agents",
+      "agentic-workflow",
+      "coding-agent",
+      "mcp",
+      "agent-orchestration"
+    ]
+  },
+  {
+    "label": "Knowledge & writing",
+    "repositories": [
+      "raksara",
+      "atlas-nusantara"
+    ],
+    "topics": [
+      "writing",
+      "blog",
+      "open-data",
+      "indonesia",
+      "knowledge-management"
+    ]
+  }
+]
