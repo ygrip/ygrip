@@ -44,9 +44,11 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn('github.com/ygrip/old',section)
         self.assertNotIn('secret',section)
         self.assertIn('topics/util.svg',assets)
-        self.assertIn('height="36"',section)
-        self.assertIn('<strong>Jendral</strong>',section)
-        self.assertIn('<strong>Punakawan</strong>',section)
+        self.assertIn('height="22"',section)
+        self.assertNotIn('<strong>',section)
+        self.assertNotIn('↗&nbsp;',section)
+        self.assertIn('<sub>Jendral</sub>',section)
+        self.assertIn('<sub>Punakawan</sub>',section)
         self.assertNotIn('assets/chips/',section)
         self.assertIn('assets/icons/github.svg',section)
         self.assertNotIn('<text',assets["icons/github.svg"])
@@ -64,7 +66,7 @@ class ProfileTests(unittest.TestCase):
         section, assets=render([], [repo(name) for name in names],groups)
         for name in names:
             self.assertIn(f'https://github.com/ygrip/{name}',section)
-            self.assertIn(f'<strong>{name}</strong>',section)
+            self.assertIn(f'<sub>{name}</sub>',section)
 
     def test_activity_carousel_valid_xml_exact_links_static_fallback(self):
         e=[event("one","2026-12-22T12:00:00Z","PullRequestEvent",payload={"action":"closed","number":7,"pull_request":{"merged":True}}),event("two","2026-12-22T11:00:00Z")]

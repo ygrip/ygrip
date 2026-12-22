@@ -266,7 +266,7 @@ def project_icon(icon: str) -> str:
 
 
 def project_grid(groups: list[tuple[dict, list[dict]]], assets: dict[str, str]) -> str:
-    cards = groups + [(MORE, [dict(name="All public repositories ↗", url="https://github.com/ygrip?tab=repositories")])]
+    cards = groups + [(MORE, [dict(name="All repositories", url="https://github.com/ygrip?tab=repositories")])]
     rows = ["<table>", "  <tbody>"]
     for i in range(0, len(cards), 2):
         rows.append("    <tr>")
@@ -279,12 +279,12 @@ def project_grid(groups: list[tuple[dict, list[dict]]], assets: dict[str, str]) 
                 filename = f"icons/{icon}.svg"
                 assets[filename] = project_icon(icon)
                 if url:
-                    img = f'<img src="assets/{filename}" alt="" width="36" height="36" align="middle">'
+                    img = f'<img src="assets/{filename}" alt="" width="22" height="22" align="middle">'
                     label = label.removesuffix(" ↗")
-                    links.append(f'<a href="{html.escape(url, quote=True)}">{img}&nbsp;&nbsp;<strong>{label}</strong>&nbsp;&nbsp;↗&nbsp;</a>')
+                    links.append(f'<a href="{html.escape(url, quote=True)}">{img}&nbsp;<sub>{label}</sub>&nbsp;</a>')
                 else:
-                    links.append(f'<img src="assets/{filename}" alt="Private" width="36" height="36" align="middle">&nbsp;&nbsp;<strong>{label}</strong>')
-            rows.append(f'      <td width="50%" valign="top"><img width="100%" alt="{h(group["label"])}" src="assets/topics/{group["id"]}.svg"><br><br>{"<br>".join(links)}</td>')
+                    links.append(f'<img src="assets/{filename}" alt="Private" width="22" height="22" align="middle">&nbsp;<sub>{label}</sub>')
+            rows.append(f'      <td width="50%" valign="top"><img width="100%" alt="{h(group["label"])}" src="assets/topics/{group["id"]}.svg"><br>{"<br>".join(links)}</td>')
         if len(cards[i:i+2]) == 1:
             rows.append('      <td width="50%"></td>')
         rows.append("    </tr>")
