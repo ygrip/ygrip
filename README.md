@@ -7,7 +7,7 @@ A thinker by nature, a coder by craft, and a reader by curiosity. Finding meanin
 
 I'm Yunaz, a software engineer in test based in Indonesia. I enjoy figuring out how systems work, where they break, and how to make them more reliable. Much of my work revolves around automation, developer tooling, and the craft of testing.
 
-Outside work, I build small experiments that follow my curiosity: AI-powered workflows, browser games, useful utilities, and ways to share knowledge. I also enjoy reading, writing, and exploring Indonesian culture. Readynaz is where those interests meet.
+Outside work, I build small experiments that follow my curiosity: AI-powered workflows, games, useful utilities, and ways to share knowledge.
 
 <a href="https://readynaz.com"><img src="assets/social/readynaz.svg" width="122" height="30" alt="Readynaz"></a> &nbsp; <a href="https://www.linkedin.com/in/yunaz-gilang"><img src="assets/social/linkedin.svg" width="110" height="30" alt="LinkedIn"></a>
 
