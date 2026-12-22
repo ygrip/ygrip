@@ -10,7 +10,7 @@ python3 scripts/render_hero.py --logo logo.svg --github-logo mark-github-24.svg 
 
 ## Activity and project cards
 
-The [Refresh public profile](https://github.com/ygrip/ygrip/actions/workflows/profile.yml) workflow reads the public GitHub Events and repository APIs daily at 02:17 UTC (09:17 WIB). It regenerates the topic grid, linked project chips, three-slide recent-activity carousel and static fallback, and commits only changed files. Activity is a generated snapshot, not a hand-written list. GitHub's public event feed may be delayed, is limited, and does not expose private activity. Entries are selected from three distinct owned public repositories, newest first.
+The [Refresh public profile](https://github.com/ygrip/ygrip/actions/workflows/profile.yml) workflow reads the public GitHub Events and repository APIs daily at 02:17 UTC (09:17 WIB). It regenerates the topic grid, native text project links, three-slide recent-activity carousel and static fallback, and commits only changed files. Activity is a generated snapshot, not a hand-written list. GitHub's public event feed may be delayed, is limited, and does not expose private activity. Entries are selected from three distinct owned public repositories, newest first.
 
 To refresh immediately, open the workflow on GitHub and select **Run workflow** (main). No personal access token is required. For a local refresh:
 
@@ -20,4 +20,4 @@ python3 scripts/update_profile.py
 git diff
 ```
 
-Commit the changed README and generated assets if running locally. Edit `scripts/project_topics.json` to curate categories, featured labels and public site links; recognized GitHub topics automatically fill available slots. Public site chips use a globe, repository chips use the GitHub mark, and explicitly curated name-only entries use a non-linked lock chip. The script never retrieves private repositories. The bio and social links are outside the generated section and can be edited normally. Generated hash-named chips no longer referenced are removed.
+Commit the changed README and generated assets if running locally. Edit `scripts/project_topics.json` to curate categories, featured labels and public site links; recognized GitHub topics automatically fill available slots. Public site links use a globe, repository links use the GitHub mark, and explicitly curated name-only entries have a lock icon. Each project name is real selectable HTML text, not embedded in an image. The script never retrieves private repositories. The bio and social links are outside the generated section and can be edited normally.

@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
-import hashlib
 import json
 import re
 from pathlib import Path
@@ -251,22 +250,19 @@ SITE_MARK = '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" str
 PRIVATE_MARK = '<rect x="6" y="10" width="12" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 10V7a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/>'
 
 
-def chip(label: str, icon: str) -> tuple[str, int]:
-    label = clean_text(label, 42)
-    width = max(68, 39 + sum(8 if c in "MW@" else 7 if c.isupper() else 6.5 for c in label))
-    width = int(width + 0.5)
+def project_icon(icon: str) -> str:
+    """Shared icon only; project names and links remain native HTML."""
     if icon == "github":
         mark = f'<path d="{GITHUB_MARK}" fill="currentColor"/>'
     elif icon == "site":
         mark = SITE_MARK
     else:
         mark = PRIVATE_MARK
-    return (f'''<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="28" viewBox="0 0 {width} 28" role="img" aria-label="{h(label)}">
-<rect x=".5" y=".5" width="{width-1}" height="27" rx="13.5" fill="#26221c" stroke="#795c39"/>
-<g transform="translate(8 6) scale(.67)" color="#e8b97b">{mark}</g>
-<text x="29" y="18" font-family="Verdana,Arial,sans-serif" font-size="11.5" fill="#f5e9d8">{escape(label)}</text>
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+<rect x=".5" y=".5" width="35" height="35" rx="11" fill="#26221c" stroke="#795c39"/>
+<g transform="translate(7 7) scale(.92)" color="#e8b97b">{mark}</g>
 </svg>
-''', width)
+'''
 
 
 def project_grid(groups: list[tuple[dict, list[dict]]], assets: dict[str, str]) -> str:
@@ -280,12 +276,15 @@ def project_grid(groups: list[tuple[dict, list[dict]]], assets: dict[str, str]) 
                 label = h(item["name"])
                 url = item.get("url")
                 icon = "github" if url and url.startswith("https://github.com/") else "site" if url else "private"
-                filename = "chips/" + hashlib.sha256((icon + ":" + item["name"]).encode()).hexdigest()[:16] + ".svg"
-                asset, width = chip(item["name"], icon)
-                assets[filename] = asset
-                img = f'<img src="assets/{filename}" alt="{label}" width="{width}" height="28">'
-                links.append(f'<a href="{html.escape(url, quote=True)}">{img}</a>' if url else img)
-            rows.append(f'      <td width="50%" valign="top"><img width="100%" alt="{h(group["label"])}" src="assets/topics/{group["id"]}.svg"><br> {" &nbsp; ".join(links)}</td>')
+                filename = f"icons/{icon}.svg"
+                assets[filename] = project_icon(icon)
+                if url:
+                    img = f'<img src="assets/{filename}" alt="" width="36" height="36" align="middle">'
+                    label = label.removesuffix(" ↗")
+                    links.append(f'<a href="{html.escape(url, quote=True)}">{img}&nbsp;&nbsp;<strong>{label}</strong>&nbsp;&nbsp;↗&nbsp;</a>')
+                else:
+                    links.append(f'<img src="assets/{filename}" alt="Private" width="36" height="36" align="middle">&nbsp;&nbsp;<strong>{label}</strong>')
+            rows.append(f'      <td width="50%" valign="top"><img width="100%" alt="{h(group["label"])}" src="assets/topics/{group["id"]}.svg"><br><br>{"<br>".join(links)}</td>')
         if len(cards[i:i+2]) == 1:
             rows.append('      <td width="50%"></td>')
         rows.append("    </tr>")
@@ -351,11 +350,6 @@ def main() -> None:
     changed = write_if_changed(args.readme, updated)
     for path, content in assets.items():
         changed = write_if_changed(root / path, content) or changed
-    # Only generated, hash-named chip files are eligible for cleanup.
-    for path in (root / "chips").glob("*.svg"):
-        if re.fullmatch(r"[0-9a-f]{16}\.svg", path.name) and f"chips/{path.name}" not in assets:
-            path.unlink()
-            changed = True
     print("Updated public activity and topic cards" if changed else "Profile unchanged")
 
 

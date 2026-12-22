@@ -90,11 +90,11 @@ for start,end in ((0,1),(1,0)):
     frames.append(second if end else first);durations.append(3600 if end else 50)
 size=(800,213)
 frames=[im.resize(size,Image.Resampling.LANCZOS) for im in frames]
-frames[0].save(args.output/"readynaz-hero.png",optimize=True)
+frames[0].save(args.output/"hero-readynaz-github.png",optimize=True)
 strip=Image.new("RGB",(size[0],size[1]*3))
 for i,j in enumerate((0,18,36)):
     strip.paste(frames[j],(0,i*size[1]))
 palette=strip.quantize(colors=96)
 frames=[im.quantize(palette=palette,dither=Image.Dither.NONE) for im in frames]
-frames[0].save(args.output/"readynaz-hero.gif",save_all=True,append_images=frames[1:],duration=durations,loop=0,optimize=True,disposal=1)
+frames[0].save(args.output/"hero-readynaz-github.gif",save_all=True,append_images=frames[1:],duration=durations,loop=0,optimize=True,disposal=1)
 print("Rendered",len(frames),"frames")

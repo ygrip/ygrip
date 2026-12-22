@@ -44,11 +44,16 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn('github.com/ygrip/old',section)
         self.assertNotIn('secret',section)
         self.assertIn('topics/util.svg',assets)
-        self.assertIn('height="28"',section)
+        self.assertIn('height="36"',section)
+        self.assertIn('<strong>Jendral</strong>',section)
+        self.assertIn('<strong>Punakawan</strong>',section)
+        self.assertNotIn('assets/chips/',section)
+        self.assertIn('assets/icons/github.svg',section)
+        self.assertNotIn('<text',assets["icons/github.svg"])
         self.assertIn('Automatically refreshed daily',section)
-        self.assertTrue(any(GITHUB_MARK in svg for name,svg in assets.items() if name.startswith("chips/")))
+        self.assertTrue(any(GITHUB_MARK in svg for name,svg in assets.items() if name.startswith("icons/")))
         for name, svg in assets.items():
-            if name.startswith("chips/"):
+            if name.startswith("icons/"):
                 ElementTree.fromstring(svg)
         self.assertEqual(render([],repos,groups),(section,assets))
         self.assertNotIn('<script', ''.join(assets.values()))
