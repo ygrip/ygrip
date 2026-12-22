@@ -58,6 +58,14 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(render([],repos,groups),(section,assets))
         self.assertNotIn('<script', ''.join(assets.values()))
 
+    def test_five_featured_entries_stay_visible(self):
+        names=["jendral","son","trick-it","oslog","toon-world"]
+        groups=[{"id":"util","label":"Utilities","limit":5,"featured":[{"label":name,"repository":name} for name in names]}]
+        section, assets=render([], [repo(name) for name in names],groups)
+        for name in names:
+            self.assertIn(f'https://github.com/ygrip/{name}',section)
+            self.assertIn(f'<strong>{name}</strong>',section)
+
     def test_activity_carousel_valid_xml_exact_links_static_fallback(self):
         e=[event("one","2026-12-22T12:00:00Z","PullRequestEvent",payload={"action":"closed","number":7,"pull_request":{"merged":True}}),event("two","2026-12-22T11:00:00Z")]
         section,assets=render(e,[repo("one"),repo("two")],[])

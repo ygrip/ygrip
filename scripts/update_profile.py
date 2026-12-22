@@ -145,7 +145,7 @@ def project_groups(public: dict[str, dict], groups: list[dict]) -> list[tuple[di
         slug = group["id"]
         if not SLUG.fullmatch(slug):
             raise ValueError("Invalid topic ID")
-        limit = max(1, min(3, int(group.get("limit", 2))))
+        limit = max(1, min(5, int(group.get("limit", 2))))
         items = []
         shown = set()
         for item in group.get("featured", []):

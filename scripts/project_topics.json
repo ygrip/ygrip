@@ -31,7 +31,7 @@
     "label": "Utilities",
     "tagline": "Useful little things",
     "icon": "utility",
-    "limit": 3,
+    "limit": 5,
     "topics": [
       "utility",
       "utilities",
@@ -43,7 +43,8 @@
       "jendral",
       "son",
       "trick-it",
-      "toon-world"
+      "toon-world",
+      "oslog"
     ],
     "featured": [
       {
@@ -54,6 +55,18 @@
         "label": "SON",
         "repository": "son",
         "nameOnly": true
+      },
+      {
+        "label": "Trick It",
+        "repository": "trick-it"
+      },
+      {
+        "label": "Oslog",
+        "repository": "oslog"
+      },
+      {
+        "label": "Toon World",
+        "repository": "toon-world"
       }
     ],
     "displayNames": {
@@ -95,7 +108,7 @@
     "label": "AI workflows",
     "tagline": "Agents that work together",
     "icon": "ai",
-    "limit": 3,
+    "limit": 5,
     "topics": [
       "ai-agents",
       "agentic-workflow",
@@ -124,6 +137,14 @@
       {
         "label": "Pi Companion",
         "repository": "pi-companion"
+      },
+      {
+        "label": "Mom",
+        "repository": "mom"
+      },
+      {
+        "label": "Laconic",
+        "repository": "laconic"
       }
     ]
   },
