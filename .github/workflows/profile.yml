@@ -3,6 +3,13 @@ on:
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/profile.yml'
+      - 'scripts/update_profile.py'
+      - 'scripts/test_update_profile.py'
+      - 'scripts/project_topics.json'
 permissions:
   contents: write
 concurrency:
@@ -14,11 +21,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - uses: actions/checkout@v4
-      - name: Test updater and refresh public data
-        run: |
-          python3 -m unittest discover -s scripts -p 'test_*.py'
-          python3 scripts/update_profile.py
+      - uses: actions/checkout@v7.0.1
+      - name: Test updater
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Refresh public data
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/update_profile.py
       - name: Publish only when generated files change
         run: |
           git add -A README.md assets/activity-carousel.svg assets/activity-static.svg assets/topics/ assets/icons/

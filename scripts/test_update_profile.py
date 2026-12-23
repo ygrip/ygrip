@@ -1,7 +1,13 @@
+import io
+import os
 import unittest
+from unittest.mock import patch
+from urllib.error import HTTPError
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from html.parser import HTMLParser
 from xml.etree import ElementTree
-from update_profile import START, END, activity_items, project_groups, render, replace_section, visible_repositories, GITHUB_MARK
+from update_profile import main, public_json, START, END, activity_items, project_groups, render, replace_section, visible_repositories, GITHUB_MARK
 
 def repo(name, pushed="2026-12-21T13:00:00Z", **kwargs):
     value = dict(full_name="ygrip/" + name, private=False, fork=False, archived=False,
@@ -16,6 +22,40 @@ def event(name, when, typ="PushEvent", **kwargs):
     return value
 
 class ProfileTests(unittest.TestCase):
+    def test_github_token_authenticates_public_requests(self):
+        endpoints = ["/users/ygrip/events/public?per_page=100", "/users/ygrip/repos?type=owner"]
+        with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token"}, clear=True), patch("update_profile.urlopen") as fetch:
+            fetch.side_effect = lambda *args, **kwargs: io.BytesIO(b"[]")
+            for endpoint in endpoints:
+                self.assertEqual(public_json(endpoint), [])
+                request = fetch.call_args.args[0]
+                self.assertEqual(request.full_url, "https://api.github.com" + endpoint)
+                self.assertEqual(request.get_header("Authorization"), "Bearer test-token")
+                self.assertEqual(fetch.call_args.kwargs["timeout"], 20)
+
+    def test_anonymous_local_requests_have_no_authorization_header(self):
+        with patch.dict(os.environ, {}, clear=True), patch("update_profile.urlopen", return_value=io.BytesIO(b"[]")) as fetch:
+            self.assertEqual(public_json("/users/ygrip/events/public"), [])
+            self.assertIsNone(fetch.call_args.args[0].get_header("Authorization"))
+
+    def test_rate_limit_preserves_existing_profile_and_assets(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            readme = root / "README.md"
+            assets = root / "assets"
+            assets.mkdir()
+            carousel = assets / "activity-carousel.svg"
+            original = f"{START}\nExisting activity\n{END}\n"
+            readme.write_text(original)
+            carousel.write_text("existing carousel")
+            with patch("sys.argv", ["update_profile.py", "--readme", str(readme), "--assets-dir", str(assets)]), patch("update_profile.public_json") as fetch:
+                fetch.side_effect = [[], HTTPError("https://api.github.com/users/ygrip/repos", 403, "rate limit exceeded", {}, None)]
+                with self.assertRaises(HTTPError):
+                    main()
+            self.assertEqual(readme.read_text(), original)
+            self.assertEqual(carousel.read_text(), "existing carousel")
+            self.assertEqual(list(assets.iterdir()), [carousel])
+
     def test_public_only_activity_deduplicated(self):
         r = [repo("one"), repo("two"), repo("three"), repo("four"), repo("ygrip"),
              repo("hidden", private=True), repo("forked", fork=True)]

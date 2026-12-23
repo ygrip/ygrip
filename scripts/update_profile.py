@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import os
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -22,11 +23,17 @@ SLUG = re.compile(r"^[a-z0-9-]+$")
 
 
 def public_json(endpoint: str) -> list[dict]:
-    request = Request(f"https://api.github.com{endpoint}", headers={
+    headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "ygrip-profile-updater",
-    })
+    }
+    # Actions supplies a short-lived repository token; local runs may be anonymous.
+    # Only the two public GitHub endpoints are requested by main().
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = Request(f"https://api.github.com{endpoint}", headers=headers)
     with urlopen(request, timeout=20) as response:
         result = json.load(response)
     if not isinstance(result, list):
