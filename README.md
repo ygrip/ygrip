@@ -19,7 +19,7 @@ Outside work, I build small experiments that follow my curiosity: AI-powered wor
       <td width="50%" valign="top"><details><summary><picture><img width="92%" align="middle" alt="Utilities" src="assets/topics/utilities.svg"></picture></summary><p><a href="https://github.com/ygrip/jendral"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Jendral</sub>&nbsp;</a><br><a href="https://github.com/ygrip/son"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>SON</sub>&nbsp;</a><br><a href="https://github.com/ygrip/trick-it"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Trick It</sub>&nbsp;</a><br><a href="https://github.com/ygrip/oslog"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Oslog</sub>&nbsp;</a><br><a href="https://github.com/ygrip/toon-world"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Toon World</sub>&nbsp;</a></p></details></td>
     </tr>
     <tr>
-      <td width="50%" valign="top"><details><summary><picture><img width="92%" align="middle" alt="Automation &amp; testing" src="assets/topics/testing.svg"></picture></summary><p><a href="https://github.com/ygrip/testara"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Testara</sub>&nbsp;</a><br><a href="https://github.com/ygrip/mitmproxy-grid"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>MITMProxy Grid</sub>&nbsp;</a><br><a href="https://github.com/ygrip/setara-ui"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Setara</sub>&nbsp;</a></p></details></td>
+      <td width="50%" valign="top"><details><summary><picture><img width="92%" align="middle" alt="Automation &amp; testing" src="assets/topics/testing.svg"></picture></summary><p><a href="https://github.com/ygrip/testara"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Testara</sub>&nbsp;</a><br><a href="https://github.com/ygrip/setara-ui"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Setara</sub>&nbsp;</a><br><a href="https://github.com/ygrip/mitmproxy-grid"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>MITMProxy Grid</sub>&nbsp;</a></p></details></td>
       <td width="50%" valign="top"><details><summary><picture><img width="92%" align="middle" alt="AI workflows" src="assets/topics/ai.svg"></picture></summary><p><img src="assets/icons/private.svg" alt="Private" width="22" height="22" align="middle">&nbsp;<sub>Punakawan</sub><br><a href="https://github.com/ygrip/pi-jar"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Pi Jar</sub>&nbsp;</a><br><a href="https://github.com/ygrip/pi-companion"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Pi Companion</sub>&nbsp;</a><br><a href="https://github.com/ygrip/mom"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Mom</sub>&nbsp;</a><br><a href="https://github.com/ygrip/laconic"><img src="assets/icons/github.svg" alt="" width="22" height="22" align="middle">&nbsp;<sub>Laconic</sub>&nbsp;</a></p></details></td>
     </tr>
     <tr>
@@ -41,9 +41,9 @@ Automatically refreshed daily from my public GitHub activity. [View on GitHub](h
 <details>
   <summary>Activity links</summary>
   <ul>
-    <li>Closed an issue in <a href="https://github.com/ygrip/jendral/issues/1">jendral</a> · Dec 22, 2026</li>
-    <li>Opened an issue in <a href="https://github.com/ygrip/pi-companion/issues/26">pi-companion</a> · Dec 22, 2026</li>
-    <li>Closed an issue in <a href="https://github.com/ygrip/pi-jar/issues/31">pi-jar</a> · Dec 22, 2026</li>
+    <li>Updated <a href="https://github.com/ygrip/pi-companion">pi-companion</a> · Dec 22, 2026</li>
+    <li>Updated <a href="https://github.com/ygrip/pi-jar">pi-jar</a> · Dec 22, 2026</li>
+    <li>Updated <a href="https://github.com/ygrip/son">son</a> · Dec 22, 2026</li>
   </ul>
 </details>
 <!-- PROFILE-ACTIVITY:END -->
