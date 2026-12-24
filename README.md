@@ -41,7 +41,7 @@ Automatically refreshed daily from my public GitHub activity. [View on GitHub](h
 <details>
   <summary>Activity links</summary>
   <ul>
-    <li>Updated <a href="https://github.com/ygrip/pi-companion">pi-companion</a> · Dec 22, 2026</li>
+    <li>Updated <a href="https://github.com/ygrip/pi-companion">pi-companion</a> · Dec 23, 2026</li>
     <li>Updated <a href="https://github.com/ygrip/pi-jar">pi-jar</a> · Dec 22, 2026</li>
     <li>Updated <a href="https://github.com/ygrip/son">son</a> · Dec 22, 2026</li>
   </ul>
