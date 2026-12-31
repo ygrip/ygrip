@@ -4,7 +4,7 @@
     "label": "Games",
     "tagline": "Playful experiments",
     "icon": "game",
-    "limit": 2,
+    "limit": 3,
     "topics": [
       "game",
       "games",
@@ -23,6 +23,11 @@
         "label": "Fan Fighter",
         "url": "https://fanfighter.readynaz.com/",
         "repository": "fan-fighter"
+      },
+      {
+        "label": "NEKER",
+        "url": "https://neker.readynaz.com/",
+        "repository": "neker"
       }
     ]
   },
